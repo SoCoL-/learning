@@ -30,6 +30,7 @@ import ru.socol.learning.systems.CityWindowActions;
 import ru.socol.learning.systems.ForestWindowSystem;
 import ru.socol.learning.systems.HarvestSystem;
 import ru.socol.learning.systems.ProximitySystem;
+import ru.socol.learning.systems.PersistenceSystem;
 import com.badlogic.gdx.math.Polygon;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.scenes.scene2d.Stage;
@@ -173,6 +174,10 @@ public class GameScreen extends ScreenAdapter {
                     HUDSystem hud = new HUDSystem();
                     engine.addSystem(hud);
 
+                    // persistence system (autosave/load)
+                    PersistenceSystem persistence = new PersistenceSystem();
+                    engine.addSystem(persistence);
+
                     // forest window system
                     ForestWindowSystem forestWindow = new ForestWindowSystem();
                     engine.addSystem(forestWindow);
@@ -288,6 +293,10 @@ public class GameScreen extends ScreenAdapter {
 
     @Override
     public void dispose() {
+        // save before exit
+        PersistenceSystem ps = engine.getSystem(PersistenceSystem.class);
+        if (ps != null) ps.save();
+
         batch.dispose();
         RenderingSystem rs = engine.getSystem(RenderingSystem.class);
         if (rs != null) rs.dispose();
