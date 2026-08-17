@@ -103,7 +103,7 @@ public class GameScreen extends ScreenAdapter {
         TransformComponent pt = new TransformComponent();
         // place player in center of map
         pt.position.set(mapWidth * 0.5f, mapHeight * 0.5f);
-        pt.width = 0; pt.height = 0;
+        pt.width = 16; pt.height = 16;
         player.add(pc);
         player.add(pt);
         engine.addEntity(player);
@@ -138,7 +138,7 @@ public class GameScreen extends ScreenAdapter {
                     cameraSystem.setUiSystem(uiSystem);
 
                     // player system (draws player and handles movement)
-                    playerSystem = new PlayerSystem(camera, 220f);
+                    playerSystem = new PlayerSystem(camera, 220f, batch);
                     engine.addSystem(playerSystem);
 
                     // HUD system
