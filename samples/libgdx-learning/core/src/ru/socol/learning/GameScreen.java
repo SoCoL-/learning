@@ -19,6 +19,7 @@ import ru.socol.learning.systems.CameraSystem;
 import ru.socol.learning.systems.HoverSystem;
 import ru.socol.learning.systems.CityWindowSystem;
 import ru.socol.learning.systems.CityClickSystem;
+import ru.socol.learning.systems.CameraInputProcessor;
 import ru.socol.learning.loaders.CityDataLoader;
 import ru.socol.learning.model.CityData;
 import ru.socol.learning.ui.LoadingScreen;
@@ -29,7 +30,7 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Pixmap.Format;
 
 /**
- * GameScreen с двухэтапной загрузкой.
+ * GameScreen с двухэтапной загрузкой:
  */
 public class GameScreen extends ScreenAdapter {
     private final Engine engine;
@@ -55,11 +56,15 @@ public class GameScreen extends ScreenAdapter {
         Assets.i().initManager();
         manager = Assets.i().getManager();
 
+        // register loader for CityData[]
         manager.setLoader(CityData[].class, new CityDataLoader(new InternalFileHandleResolver()));
+
+        // load cities.json (async)
         manager.load("cities.json", CityData[].class);
 
         loadingScreen = new LoadingScreen(manager, null);
 
+        // engine and systems
         engine = new Engine();
         batch = new SpriteBatch();
         camera = new OrthographicCamera();
@@ -70,6 +75,7 @@ public class GameScreen extends ScreenAdapter {
         engine.addSystem(new HoverSystem(camera));
         engine.addSystem(new RenderingSystem(batch, camera));
 
+        // create map tiles
         for (int y = 0; y < rows; y++) {
             for (int x = 0; x < cols; x++) {
                 Texture t = createTileTexture(x, y, tileW, tileH);
@@ -116,8 +122,11 @@ public class GameScreen extends ScreenAdapter {
                     cameraSystem.setUiSystem(uiSystem);
 
                     Stage stage = uiSystem.getStage();
+                    // Input: stage should get events first (UI), then camera drag
+                    CameraInputProcessor cameraInput = new CameraInputProcessor(cameraSystem, camera);
                     InputMultiplexer im = new InputMultiplexer();
                     im.addProcessor(stage);
+                    im.addProcessor(cameraInput);
                     Gdx.input.setInputProcessor(im);
 
                     for (CityData cd : cityDatas) {
@@ -169,7 +178,7 @@ public class GameScreen extends ScreenAdapter {
 
         float[] verts = cd.hitbox;
         if (verts == null || verts.length < 6) {
-            verts = new float[]{0f, 0f, w, 0f, w, h, 0f, h};
+            verts = new float[]{0f,0f,w,0f,w,h,0f,h};
         }
         Polygon poly = new Polygon(verts);
         HitboxComponent hb = new HitboxComponent(poly);
