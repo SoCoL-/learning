@@ -14,12 +14,14 @@ import ru.socol.learning.components.TextureComponent;
 import ru.socol.learning.components.CityComponent;
 import ru.socol.learning.components.HoverComponent;
 import ru.socol.learning.components.HitboxComponent;
+import ru.socol.learning.components.PlayerComponent;
 import ru.socol.learning.systems.RenderingSystem;
 import ru.socol.learning.systems.CameraSystem;
 import ru.socol.learning.systems.HoverSystem;
 import ru.socol.learning.systems.CityWindowSystem;
 import ru.socol.learning.systems.CityClickSystem;
 import ru.socol.learning.systems.CameraInputProcessor;
+import ru.socol.learning.systems.HUDSystem;
 import ru.socol.learning.loaders.CityDataLoader;
 import ru.socol.learning.model.CityData;
 import ru.socol.learning.ui.LoadingScreen;
@@ -91,6 +93,12 @@ public class GameScreen extends ScreenAdapter {
                 engine.addEntity(e);
             }
         }
+
+        // create player entity
+        Entity player = new Entity();
+        PlayerComponent pc = new PlayerComponent("Player");
+        player.add(pc);
+        engine.addEntity(player);
     }
 
     @Override
@@ -121,10 +129,15 @@ public class GameScreen extends ScreenAdapter {
                     engine.addSystem(new CityClickSystem(camera, uiSystem));
                     cameraSystem.setUiSystem(uiSystem);
 
+                    // HUD system
+                    HUDSystem hud = new HUDSystem();
+                    engine.addSystem(hud);
+
                     Stage stage = uiSystem.getStage();
-                    // Input: stage should get events first (UI), then camera drag
+                    // Input: HUD stage first (for HUD input), then UI stage, then camera drag
                     CameraInputProcessor cameraInput = new CameraInputProcessor(cameraSystem, camera);
                     InputMultiplexer im = new InputMultiplexer();
+                    im.addProcessor(hud.getStage());
                     im.addProcessor(stage);
                     im.addProcessor(cameraInput);
                     Gdx.input.setInputProcessor(im);
