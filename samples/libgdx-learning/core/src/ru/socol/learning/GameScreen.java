@@ -15,6 +15,8 @@ import ru.socol.learning.components.CityComponent;
 import ru.socol.learning.components.HoverComponent;
 import ru.socol.learning.components.HitboxComponent;
 import ru.socol.learning.components.PlayerComponent;
+import ru.socol.learning.components.InventoryComponent;
+import ru.socol.learning.components.ForestComponent;
 import ru.socol.learning.systems.RenderingSystem;
 import ru.socol.learning.systems.CameraSystem;
 import ru.socol.learning.systems.HoverSystem;
@@ -24,9 +26,10 @@ import ru.socol.learning.systems.CameraInputProcessor;
 import ru.socol.learning.systems.PlayerSystem;
 import ru.socol.learning.systems.PlayerInputProcessor;
 import ru.socol.learning.systems.HUDSystem;
-import ru.socol.learning.loaders.CityDataLoader;
-import ru.socol.learning.model.CityData;
-import ru.socol.learning.ui.LoadingScreen;
+import ru.socol.learning.systems.CityWindowActions;
+import ru.socol.learning.systems.ForestWindowSystem;
+import ru.socol.learning.systems.HarvestSystem;
+import ru.socol.learning.systems.ProximitySystem;
 import com.badlogic.gdx.math.Polygon;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.scenes.scene2d.Stage;
@@ -97,16 +100,37 @@ public class GameScreen extends ScreenAdapter {
             }
         }
 
-        // create player entity with transform
+        // create player entity with transform and inventory
         Entity player = new Entity();
-        PlayerComponent pc = new PlayerComponent("Player");
+        PlayerComponent pcomp = new PlayerComponent("Player");
         TransformComponent pt = new TransformComponent();
         // place player in center of map
         pt.position.set(mapWidth * 0.5f, mapHeight * 0.5f);
         pt.width = 16; pt.height = 16;
-        player.add(pc);
+        InventoryComponent inv = new InventoryComponent();
+        inv.coins = 5; // starting coins for testing
+        player.add(pcomp);
         player.add(pt);
+        player.add(inv);
         engine.addEntity(player);
+
+        // create a forest entity
+        Entity forest = new Entity();
+        TransformComponent ft = new TransformComponent();
+        ft.position.set(120f, 120f);
+        ft.width = 48; ft.height = 48;
+        forest.add(ft);
+        float[] verts = new float[]{0f,0f, 128f,0f, 128f,128f, 0f,128f};
+        com.badlogic.gdx.math.Polygon poly = new Polygon(verts);
+        HitboxComponent fhb = new HitboxComponent(poly);
+        forest.add(fhb);
+        forest.add(new ForestComponent("Whispering Woods"));
+        // add visual texture for forest
+        Texture ftex = createForestTexture(48,48);
+        TextureComponent ftexc = new TextureComponent();
+        ftexc.region = ftex;
+        forest.add(ftexc);
+        engine.addEntity(forest);
     }
 
     @Override
@@ -132,7 +156,11 @@ public class GameScreen extends ScreenAdapter {
 
             case LOAD_ASSETS:
                 if (manager.update()) {
-                    CityWindowSystem uiSystem = new CityWindowSystem();
+                    // action system for city window (sell/buy)
+                    CityWindowActions cityActions = new CityWindowActions();
+                    engine.addSystem(cityActions);
+
+                    CityWindowSystem uiSystem = new CityWindowSystem(cityActions);
                     engine.addSystem(uiSystem);
                     engine.addSystem(new CityClickSystem(camera, uiSystem));
                     cameraSystem.setUiSystem(uiSystem);
@@ -144,6 +172,18 @@ public class GameScreen extends ScreenAdapter {
                     // HUD system
                     HUDSystem hud = new HUDSystem();
                     engine.addSystem(hud);
+
+                    // forest window system
+                    ForestWindowSystem forestWindow = new ForestWindowSystem();
+                    engine.addSystem(forestWindow);
+
+                    // harvest system for cutting
+                    HarvestSystem harvest = new HarvestSystem();
+                    engine.addSystem(harvest);
+
+                    // proximity system to open/close windows when player enters zones
+                    ProximitySystem prox = new ProximitySystem(uiSystem, forestWindow);
+                    engine.addSystem(prox);
 
                     Stage stage = uiSystem.getStage();
                     // Input: HUD stage first (for HUD input), then UI stage, then camera drag, then player input
@@ -223,6 +263,24 @@ public class GameScreen extends ScreenAdapter {
         pm.fillRectangle(0, 0, w, h);
         pm.setColor(0f, 0f, 0f, 0.12f);
         for (int i = 0; i < 6; i++) pm.drawRectangle(i * 40, i * 40, Math.max(2, w - i * 40), Math.max(2, h - i * 40));
+        Texture t = new Texture(pm);
+        pm.dispose();
+        return t;
+    }
+
+    private Texture createForestTexture(int w, int h) {
+        Pixmap pm = new Pixmap(w, h, Format.RGBA8888);
+        // background
+        pm.setColor(0.14f, 0.55f, 0.14f, 1f);
+        pm.fillRectangle(0, 0, w, h);
+        // simple tree trunk
+        pm.setColor(0.45f, 0.25f, 0.1f, 1f);
+        pm.fillRectangle(w/2 - 3, h/4 - 2, 6, h/4 + 4);
+        // foliage
+        pm.setColor(0.06f, 0.5f, 0.06f, 1f);
+        pm.fillCircle(w/2, h/2 + 6, Math.max(8, w/4));
+        pm.fillCircle(w/2 - 8, h/2, Math.max(6, w/5));
+        pm.fillCircle(w/2 + 8, h/2, Math.max(6, w/5));
         Texture t = new Texture(pm);
         pm.dispose();
         return t;

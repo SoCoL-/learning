@@ -25,6 +25,8 @@ import com.badlogic.gdx.math.Interpolation;
 
 import java.util.Map;
 
+import ru.socol.learning.systems.CityWindowActions;
+
 public class CityWindowSystem extends EntitySystem {
     private final Stage stage;
     private final Skin skin;
@@ -34,15 +36,20 @@ public class CityWindowSystem extends EntitySystem {
     private TextButton closeButton;
     private TextButton taxButton;
     private TextButton buildButton;
+    private TextButton sellButton;
+    private TextButton buyAxeButton;
     private Label populationLabel;
     private Table resourcesTable;
     private boolean open = false;
     private Entity currentCity;
     private CityComponent currentCityComp;
 
-    public CityWindowSystem() {
+    private final CityWindowActions actions;
+
+    public CityWindowSystem(CityWindowActions actions) {
         stage = new Stage(new ScreenViewport());
         skin = ru.socol.learning.Assets.i().getSkinOrFallback();
+        this.actions = actions;
     }
 
     public Stage getStage() { return stage; }
@@ -93,8 +100,29 @@ public class CityWindowSystem extends EntitySystem {
             }
         });
 
+        sellButton = new TextButton("Sell Wood (all)", skin);
+        sellButton.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                if (actions != null) actions.sellAllWood();
+            }
+        });
+
+        buyAxeButton = new TextButton("Buy Improved Axe (5)", skin);
+        buyAxeButton.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                if (actions != null) {
+                    boolean ok = actions.buyAxe(5);
+                    if (ok) buyAxeButton.setText("Axe Bought");
+                }
+            }
+        });
+
         right.add(taxButton).fillX().row();
         right.add(buildButton).fillX().row();
+        right.add(sellButton).fillX().row();
+        right.add(buyAxeButton).fillX().row();
 
         window.add(right).row();
 
@@ -184,6 +212,8 @@ public class CityWindowSystem extends EntitySystem {
         closeButton = null;
         taxButton = null;
         buildButton = null;
+        sellButton = null;
+        buyAxeButton = null;
         populationLabel = null;
         resourcesTable = null;
         currentCity = null;
