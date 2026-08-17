@@ -191,12 +191,13 @@ public class GameScreen extends ScreenAdapter {
                     engine.addSystem(prox);
 
                     Stage stage = uiSystem.getStage();
-                    // Input: HUD stage first (for HUD input), then UI stage, then camera drag, then player input
+                    // Input: HUD stage first (for HUD input), then UI stage, then forest stage, then camera drag, then player input
                     CameraInputProcessor cameraInput = new CameraInputProcessor(cameraSystem, camera);
                     PlayerInputProcessor playerInput = new PlayerInputProcessor(playerSystem, camera);
                     InputMultiplexer im = new InputMultiplexer();
                     im.addProcessor(hud.getStage());
                     im.addProcessor(stage);
++                    im.addProcessor(forestWindow.getStage());
                     im.addProcessor(cameraInput);
                     im.addProcessor(playerInput);
                     Gdx.input.setInputProcessor(im);
