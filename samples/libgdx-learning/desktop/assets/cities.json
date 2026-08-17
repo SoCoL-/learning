@@ -1,0 +1,28 @@
+[
+  {
+    "name": "Springfield",
+    "x": 600,
+    "y": 400,
+    "population": 1200,
+    "resources": {"gold": 200, "food": 800},
+    "texture": "images/city_spring.png",
+    "mini": "images/mini_spring.png"
+  },
+  {
+    "name": "Rivertown",
+    "x": 900,
+    "y": 220,
+    "population": 800,
+    "resources": {"gold": 140, "food": 400},
+    "texture": "images/city_river.png",
+    "mini": "images/mini_river.png"
+  },
+  {
+    "name": "Highpeak",
+    "x": 1400,
+    "y": 700,
+    "population": 420,
+    "resources": {"gold": 500},
+    "texture": "images/city_peak.png"
+  }
+]
