@@ -14,27 +14,31 @@ import ru.socol.learning.components.TransformComponent;
 import ru.socol.learning.components.HitboxComponent;
 import ru.socol.learning.components.CityComponent;
 import ru.socol.learning.components.ForestComponent;
+import ru.socol.learning.components.QuarryComponent;
 import ru.socol.learning.components.PlayerComponent;
 import ru.socol.learning.components.InventoryComponent;
 
 /**
- * ProximitySystem: detects when player enters/exits city or forest hitboxes and opens/closes windows.
+ * ProximitySystem: detects when player enters/exits city/forest/quarry hitboxes and opens/closes windows.
  */
 public class ProximitySystem extends EntitySystem {
     private final CityWindowSystem cityWindow;
     private final ForestWindowSystem forestWindow;
+    private final QuarryWindowSystem quarryWindow;
     private Engine engine;
 
-    private Entity currentZone = null; // entity player is in (city or forest)
+    private Entity currentZone = null; // entity player is in (city or forest or quarry)
 
     private ComponentMapper<TransformComponent> mTrans = ComponentMapper.getFor(TransformComponent.class);
     private ComponentMapper<HitboxComponent> mHit = ComponentMapper.getFor(HitboxComponent.class);
     private ComponentMapper<CityComponent> mCity = ComponentMapper.getFor(CityComponent.class);
     private ComponentMapper<ForestComponent> mForest = ComponentMapper.getFor(ForestComponent.class);
+    private ComponentMapper<QuarryComponent> mQuarry = ComponentMapper.getFor(QuarryComponent.class);
 
-    public ProximitySystem(CityWindowSystem cityWindow, ForestWindowSystem forestWindow) {
+    public ProximitySystem(CityWindowSystem cityWindow, ForestWindowSystem forestWindow, QuarryWindowSystem quarryWindow) {
         this.cityWindow = cityWindow;
         this.forestWindow = forestWindow;
+        this.quarryWindow = quarryWindow;
     }
 
     @Override
@@ -73,6 +77,7 @@ public class ProximitySystem extends EntitySystem {
             if (currentZone != null) {
                 if (mCity.has(currentZone)) cityWindow.closeWithAnimation();
                 if (mForest.has(currentZone)) forestWindow.closeWithAnimation();
+                if (mQuarry.has(currentZone)) quarryWindow.closeWithAnimation();
             }
             currentZone = found;
             // entered new
@@ -83,6 +88,9 @@ public class ProximitySystem extends EntitySystem {
                 } else if (mForest.has(currentZone)) {
                     ForestComponent fc = mForest.get(currentZone);
                     forestWindow.open(currentZone, mTrans.get(currentZone), fc);
+                } else if (mQuarry.has(currentZone)) {
+                    QuarryComponent qc = mQuarry.get(currentZone);
+                    quarryWindow.open(currentZone, mTrans.get(currentZone), qc);
                 }
             }
         }
