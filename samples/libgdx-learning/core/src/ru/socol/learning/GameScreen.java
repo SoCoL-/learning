@@ -21,6 +21,8 @@ import ru.socol.learning.systems.HoverSystem;
 import ru.socol.learning.systems.CityWindowSystem;
 import ru.socol.learning.systems.CityClickSystem;
 import ru.socol.learning.systems.CameraInputProcessor;
+import ru.socol.learning.systems.PlayerSystem;
+import ru.socol.learning.systems.PlayerInputProcessor;
 import ru.socol.learning.systems.HUDSystem;
 import ru.socol.learning.loaders.CityDataLoader;
 import ru.socol.learning.model.CityData;
@@ -53,6 +55,7 @@ public class GameScreen extends ScreenAdapter {
     private CityData[] cityDatas;
     private LoadingScreen loadingScreen;
     private CameraSystem cameraSystem;
+    private PlayerSystem playerSystem;
 
     public GameScreen() {
         Assets.i().initManager();
@@ -94,10 +97,15 @@ public class GameScreen extends ScreenAdapter {
             }
         }
 
-        // create player entity
+        // create player entity with transform
         Entity player = new Entity();
         PlayerComponent pc = new PlayerComponent("Player");
+        TransformComponent pt = new TransformComponent();
+        // place player in center of map
+        pt.position.set(mapWidth * 0.5f, mapHeight * 0.5f);
+        pt.width = 0; pt.height = 0;
         player.add(pc);
+        player.add(pt);
         engine.addEntity(player);
     }
 
@@ -129,17 +137,23 @@ public class GameScreen extends ScreenAdapter {
                     engine.addSystem(new CityClickSystem(camera, uiSystem));
                     cameraSystem.setUiSystem(uiSystem);
 
+                    // player system (draws player and handles movement)
+                    playerSystem = new PlayerSystem(camera, 220f);
+                    engine.addSystem(playerSystem);
+
                     // HUD system
                     HUDSystem hud = new HUDSystem();
                     engine.addSystem(hud);
 
                     Stage stage = uiSystem.getStage();
-                    // Input: HUD stage first (for HUD input), then UI stage, then camera drag
+                    // Input: HUD stage first (for HUD input), then UI stage, then camera drag, then player input
                     CameraInputProcessor cameraInput = new CameraInputProcessor(cameraSystem, camera);
+                    PlayerInputProcessor playerInput = new PlayerInputProcessor(playerSystem, camera);
                     InputMultiplexer im = new InputMultiplexer();
                     im.addProcessor(hud.getStage());
                     im.addProcessor(stage);
                     im.addProcessor(cameraInput);
+                    im.addProcessor(playerInput);
                     Gdx.input.setInputProcessor(im);
 
                     for (CityData cd : cityDatas) {
