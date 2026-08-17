@@ -26,12 +26,10 @@ import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.ashley.core.ComponentMapper;
 
 /**
- * Window system for forest interactions.
- * Uses a shared Stage (provided externally) so multiple windows can be shown
- * without adding/removing separate input processors.
+ * ForestWindowSystem uses UIManager for shared stage and dim handling.
  */
 public class ForestWindowSystem extends EntitySystem {
-    private final Stage stage; // shared stage provided by UI system
+    private final UIManager ui;
     private final Skin skin;
     private Window window;
     private Label nameLabel;
@@ -46,9 +44,9 @@ public class ForestWindowSystem extends EntitySystem {
     private ComponentMapper<PlayerComponent> mPlayer = ComponentMapper.getFor(PlayerComponent.class);
     private ComponentMapper<InventoryComponent> mInv = ComponentMapper.getFor(InventoryComponent.class);
 
-    public ForestWindowSystem(Stage sharedStage) {
-        this.stage = sharedStage;
-        this.skin = ru.socol.learning.Assets.i().getSkinOrFallback();
+    public ForestWindowSystem(UIManager uiManager) {
+        this.ui = uiManager;
+        this.skin = ui.getSkin();
     }
 
     @Override
@@ -96,8 +94,8 @@ public class ForestWindowSystem extends EntitySystem {
         window.add(right).row();
 
         window.pack();
-        window.setPosition((stage.getViewport().getScreenWidth() - window.getWidth()) / 2f,
-                (stage.getViewport().getScreenHeight() - window.getHeight()) / 2f);
+        window.setPosition((ui.getStage().getViewport().getScreenWidth() - window.getWidth()) / 2f,
+                (ui.getStage().getViewport().getScreenHeight() - window.getHeight()) / 2f);
 
         window.getColor().a = 0f;
         window.setScale(0.92f);
@@ -110,7 +108,7 @@ public class ForestWindowSystem extends EntitySystem {
             )
         );
 
-        stage.addActor(window);
+        ui.showWindow(window);
         open = true;
 
         // ensure players reference is fresh
@@ -159,7 +157,7 @@ public class ForestWindowSystem extends EntitySystem {
     }
 
     private void actuallyClose() {
-        if (window != null) window.remove();
+        if (window != null) ui.closeWindow(window);
         window = null;
         nameLabel = null;
         cutButton = null;
@@ -181,6 +179,7 @@ public class ForestWindowSystem extends EntitySystem {
             closeWithAnimation();
         }
 
+        Stage stage = ui.getStage();
         if (open && Gdx.input.justTouched()) {
             Vector2 stageCoords = new Vector2(Gdx.input.getX(), Gdx.input.getY());
             stage.screenToStageCoordinates(stageCoords);
@@ -190,11 +189,10 @@ public class ForestWindowSystem extends EntitySystem {
             }
         }
 
-        // update button label if needed
         if (open) updateCutButton();
 
-        stage.act(delta);
-        stage.draw();
+        ui.act(delta);
+        ui.draw();
     }
 
     private boolean isDescendantOfWindow(Actor a) {
@@ -209,6 +207,6 @@ public class ForestWindowSystem extends EntitySystem {
 
     @Override
     public void removedFromEngine(com.badlogic.ashley.core.Engine engine) {
-        // Don't dispose shared stage here; it is owned by UI system (CityWindowSystem)
+        // Don't dispose shared stage here; it is owned by UIManager
     }
 }

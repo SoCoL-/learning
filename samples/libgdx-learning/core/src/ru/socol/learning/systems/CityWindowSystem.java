@@ -25,10 +25,11 @@ import com.badlogic.gdx.math.Interpolation;
 
 import java.util.Map;
 
-import ru.socol.learning.systems.CityWindowActions;
-
+/**
+ * CityWindowSystem now uses shared UIManager for stage ownership.
+ */
 public class CityWindowSystem extends EntitySystem {
-    private final Stage stage;
+    private final UIManager ui;
     private final Skin skin;
     private Window window;
     private Label nameLabel;
@@ -36,23 +37,18 @@ public class CityWindowSystem extends EntitySystem {
     private TextButton closeButton;
     private TextButton taxButton;
     private TextButton buildButton;
-    private TextButton sellButton;
-    private TextButton buyAxeButton;
     private Label populationLabel;
     private Table resourcesTable;
     private boolean open = false;
     private Entity currentCity;
     private CityComponent currentCityComp;
 
-    private final CityWindowActions actions;
-
-    public CityWindowSystem(CityWindowActions actions) {
-        stage = new Stage(new ScreenViewport());
-        skin = ru.socol.learning.Assets.i().getSkinOrFallback();
-        this.actions = actions;
+    public CityWindowSystem(UIManager uiManager) {
+        this.ui = uiManager;
+        this.skin = ui.getSkin();
     }
 
-    public Stage getStage() { return stage; }
+    public Stage getStage() { return ui.getStage(); }
     public boolean isWindowOpen() { return open; }
 
     public void open(Entity city, TransformComponent t, CityComponent cc) {
@@ -100,29 +96,8 @@ public class CityWindowSystem extends EntitySystem {
             }
         });
 
-        sellButton = new TextButton("Sell Wood (all)", skin);
-        sellButton.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                if (actions != null) actions.sellAllWood();
-            }
-        });
-
-        buyAxeButton = new TextButton("Buy Improved Axe (5)", skin);
-        buyAxeButton.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                if (actions != null) {
-                    boolean ok = actions.buyAxe(5);
-                    if (ok) buyAxeButton.setText("Axe Bought");
-                }
-            }
-        });
-
         right.add(taxButton).fillX().row();
         right.add(buildButton).fillX().row();
-        right.add(sellButton).fillX().row();
-        right.add(buyAxeButton).fillX().row();
 
         window.add(right).row();
 
@@ -136,8 +111,8 @@ public class CityWindowSystem extends EntitySystem {
         window.add(closeButton).colspan(2).row();
 
         window.pack();
-        window.setPosition((stage.getViewport().getScreenWidth() - window.getWidth()) / 2f,
-                (stage.getViewport().getScreenHeight() - window.getHeight()) / 2f);
+        window.setPosition((ui.getStage().getViewport().getScreenWidth() - window.getWidth()) / 2f,
+                (ui.getStage().getViewport().getScreenHeight() - window.getHeight()) / 2f);
 
         window.getColor().a = 0f;
         window.setScale(0.92f);
@@ -150,7 +125,7 @@ public class CityWindowSystem extends EntitySystem {
             )
         );
 
-        stage.addActor(window);
+        ui.showWindow(window);
         open = true;
     }
 
@@ -205,15 +180,15 @@ public class CityWindowSystem extends EntitySystem {
     }
 
     private void actuallyClose() {
-        if (window != null) window.remove();
+        if (window != null) {
+            ui.closeWindow(window);
+        }
         window = null;
         nameLabel = null;
         mapImage = null;
         closeButton = null;
         taxButton = null;
         buildButton = null;
-        sellButton = null;
-        buyAxeButton = null;
         populationLabel = null;
         resourcesTable = null;
         currentCity = null;
@@ -227,6 +202,7 @@ public class CityWindowSystem extends EntitySystem {
             closeWithAnimation();
         }
 
+        Stage stage = ui.getStage();
         if (open && Gdx.input.justTouched()) {
             Vector2 stageCoords = new Vector2(Gdx.input.getX(), Gdx.input.getY());
             stage.screenToStageCoordinates(stageCoords);
@@ -236,8 +212,8 @@ public class CityWindowSystem extends EntitySystem {
             }
         }
 
-        stage.act(delta);
-        stage.draw();
+        ui.act(delta);
+        ui.draw();
     }
 
     private boolean isDescendantOfWindow(Actor a) {
@@ -252,6 +228,6 @@ public class CityWindowSystem extends EntitySystem {
 
     @Override
     public void removedFromEngine(com.badlogic.ashley.core.Engine engine) {
-        stage.dispose();
+        // stage is owned by UIManager; don't dispose it here
     }
 }

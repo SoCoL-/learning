@@ -31,6 +31,7 @@ import ru.socol.learning.systems.ForestWindowSystem;
 import ru.socol.learning.systems.HarvestSystem;
 import ru.socol.learning.systems.ProximitySystem;
 import ru.socol.learning.systems.PersistenceSystem;
+import ru.socol.learning.systems.UIManager;
 import com.badlogic.gdx.math.Polygon;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.scenes.scene2d.Stage;
@@ -161,7 +162,10 @@ public class GameScreen extends ScreenAdapter {
                     CityWindowActions cityActions = new CityWindowActions();
                     engine.addSystem(cityActions);
 
-                    CityWindowSystem uiSystem = new CityWindowSystem(cityActions);
+                    // create UI manager (shared stage + dim)
+                    UIManager uiManager = new UIManager();
+
+                    CityWindowSystem uiSystem = new CityWindowSystem(uiManager);
                     engine.addSystem(uiSystem);
                     engine.addSystem(new CityClickSystem(camera, uiSystem));
                     cameraSystem.setUiSystem(uiSystem);
@@ -178,8 +182,8 @@ public class GameScreen extends ScreenAdapter {
                     PersistenceSystem persistence = new PersistenceSystem();
                     engine.addSystem(persistence);
 
-                    // forest window system - use shared ui stage from CityWindowSystem
-                    ForestWindowSystem forestWindow = new ForestWindowSystem(uiSystem.getStage());
+                    // forest window system - use shared ui stage from UIManager
+                    ForestWindowSystem forestWindow = new ForestWindowSystem(uiManager);
                     engine.addSystem(forestWindow);
 
                     // harvest system for cutting
@@ -190,7 +194,7 @@ public class GameScreen extends ScreenAdapter {
                     ProximitySystem prox = new ProximitySystem(uiSystem, forestWindow);
                     engine.addSystem(prox);
 
-                    Stage stage = uiSystem.getStage();
+                    Stage stage = uiManager.getStage();
                     // Input: HUD stage first (for HUD input), then UI stage, then camera drag, then player input
                     CameraInputProcessor cameraInput = new CameraInputProcessor(cameraSystem, camera);
                     PlayerInputProcessor playerInput = new PlayerInputProcessor(playerSystem, camera);
