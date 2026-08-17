@@ -4,7 +4,6 @@ import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
@@ -14,8 +13,6 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
-import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
-import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.badlogic.gdx.math.Interpolation;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.Input;
@@ -30,9 +27,11 @@ import com.badlogic.ashley.core.ComponentMapper;
 
 /**
  * Window system for forest interactions.
+ * Uses a shared Stage (provided externally) so multiple windows can be shown
+ * without adding/removing separate input processors.
  */
 public class ForestWindowSystem extends EntitySystem {
-    private final Stage stage;
+    private final Stage stage; // shared stage provided by UI system
     private final Skin skin;
     private Window window;
     private Label nameLabel;
@@ -47,9 +46,9 @@ public class ForestWindowSystem extends EntitySystem {
     private ComponentMapper<PlayerComponent> mPlayer = ComponentMapper.getFor(PlayerComponent.class);
     private ComponentMapper<InventoryComponent> mInv = ComponentMapper.getFor(InventoryComponent.class);
 
-    public ForestWindowSystem() {
-        stage = new Stage(new ScreenViewport());
-        skin = ru.socol.learning.Assets.i().getSkinOrFallback();
+    public ForestWindowSystem(Stage sharedStage) {
+        this.stage = sharedStage;
+        this.skin = ru.socol.learning.Assets.i().getSkinOrFallback();
     }
 
     @Override
@@ -58,7 +57,6 @@ public class ForestWindowSystem extends EntitySystem {
         players = engine.getEntitiesFor(Family.all(PlayerComponent.class, InventoryComponent.class).get());
     }
 
-    public Stage getStage() { return stage; }
     public boolean isWindowOpen() { return open; }
 
     public void open(Entity forest, TransformComponent t, ForestComponent fc) {
@@ -211,6 +209,6 @@ public class ForestWindowSystem extends EntitySystem {
 
     @Override
     public void removedFromEngine(com.badlogic.ashley.core.Engine engine) {
-        stage.dispose();
+        // Don't dispose shared stage here; it is owned by UI system (CityWindowSystem)
     }
 }

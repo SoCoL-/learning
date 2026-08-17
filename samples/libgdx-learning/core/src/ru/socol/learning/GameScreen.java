@@ -178,8 +178,8 @@ public class GameScreen extends ScreenAdapter {
                     PersistenceSystem persistence = new PersistenceSystem();
                     engine.addSystem(persistence);
 
-                    // forest window system
-                    ForestWindowSystem forestWindow = new ForestWindowSystem();
+                    // forest window system - use shared ui stage from CityWindowSystem
+                    ForestWindowSystem forestWindow = new ForestWindowSystem(uiSystem.getStage());
                     engine.addSystem(forestWindow);
 
                     // harvest system for cutting
@@ -191,13 +191,12 @@ public class GameScreen extends ScreenAdapter {
                     engine.addSystem(prox);
 
                     Stage stage = uiSystem.getStage();
-                    // Input: HUD stage first (for HUD input), then UI stage, then forest stage, then camera drag, then player input
+                    // Input: HUD stage first (for HUD input), then UI stage, then camera drag, then player input
                     CameraInputProcessor cameraInput = new CameraInputProcessor(cameraSystem, camera);
                     PlayerInputProcessor playerInput = new PlayerInputProcessor(playerSystem, camera);
                     InputMultiplexer im = new InputMultiplexer();
                     im.addProcessor(hud.getStage());
                     im.addProcessor(stage);
-+                    im.addProcessor(forestWindow.getStage());
                     im.addProcessor(cameraInput);
                     im.addProcessor(playerInput);
                     Gdx.input.setInputProcessor(im);
