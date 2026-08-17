@@ -18,9 +18,12 @@ import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import ru.socol.learning.components.PlayerComponent;
 import ru.socol.learning.components.TransformComponent;
+import ru.socol.learning.components.ZoneComponent;
+import ru.socol.learning.components.HitboxComponent;
 
 /**
  * Renders and moves the player entity (sprite + animation) and shows a marker at the target.
+ * Movement speed is affected by terrain zones (ZoneComponent.speedMultiplier) and roads.
  */
 public class PlayerSystem extends EntitySystem {
     private final OrthographicCamera camera;
@@ -31,7 +34,7 @@ public class PlayerSystem extends EntitySystem {
     private ComponentMapper<PlayerComponent> mPlayer = ComponentMapper.getFor(PlayerComponent.class);
     private ComponentMapper<TransformComponent> mTransform = ComponentMapper.getFor(TransformComponent.class);
 
-    private final float speed; // units per second
+    private final float speed; // base units per second
     private final float arrivalThreshold = 2f;
 
     // target and movement
@@ -90,6 +93,8 @@ public class PlayerSystem extends EntitySystem {
         TransformComponent t = mTransform.get(p);
         if (t == null) return;
 
+        float terrainMultiplier = computeTerrainMultiplier(p, t);
+
         if (moving) {
             float dx = target.x - t.position.x;
             float dy = target.y - t.position.y;
@@ -98,7 +103,7 @@ public class PlayerSystem extends EntitySystem {
                 t.position.set(target.x, target.y);
                 moving = false;
             } else {
-                float mv = Math.min(speed * delta, dist);
+                float mv = Math.min(speed * terrainMultiplier * delta, dist);
                 t.position.x += mv * (dx / dist);
                 t.position.y += mv * (dy / dist);
             }
@@ -131,6 +136,31 @@ public class PlayerSystem extends EntitySystem {
             batch.draw(frame, cx - fw/2f, cy - fh/2f);
             batch.end();
         }
+    }
+
+    private float computeTerrainMultiplier(Entity playerEntity, TransformComponent t) {
+        // default multiplier is 1.0 (meadow)
+        float multiplier = 1.0f;
+        Engine engine = getEngine();
+        if (engine == null) return multiplier;
+
+        float px = t.position.x + t.width * 0.5f;
+        float py = t.position.y + t.height * 0.5f;
+
+        ImmutableArray<Entity> zones = engine.getEntitiesFor(Family.all(ZoneComponent.class, HitboxComponent.class).get());
+        for (int i = 0; i < zones.size(); i++) {
+            Entity z = zones.get(i);
+            ZoneComponent zc = z.getComponent(ZoneComponent.class);
+            HitboxComponent hb = z.getComponent(HitboxComponent.class);
+            TransformComponent zt = z.getComponent(TransformComponent.class);
+            if (hb == null || hb.polygon == null) continue;
+            if (zt != null) hb.polygon.setPosition(zt.position.x + hb.offsetX, zt.position.y + hb.offsetY);
+            if (hb.polygon.contains(px, py)) {
+                // if multiple zones, pick the highest multiplier (e.g., road buff)
+                if (zc != null) multiplier = Math.max(multiplier, zc.speedMultiplier);
+            }
+        }
+        return multiplier;
     }
 
     @Override

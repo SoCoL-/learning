@@ -1,0 +1,62 @@
+{
+  "objects": [
+    {
+      "type": "city",
+      "name": "Riverside",
+      "x": 320,
+      "y": 480,
+      "width": 48,
+      "height": 48,
+      "texture": "city.png",
+      "hitbox": [0,0,48,0,48,48,0,48],
+      "population": 120,
+      "resources": {"gold": 10}
+    },
+    {
+      "type": "zone",
+      "name": "Main Road",
+      "x": 0,
+      "y": 0,
+      "width": 800,
+      "height": 600,
+      "terrain": "road",
+      "hitbox": [0,0,800,0,800,600,0,600]
+    },
+    {
+      "type": "zone",
+      "name": "Green Meadow",
+      "x": 0,
+      "y": 0,
+      "width": 800,
+      "height": 200,
+      "terrain": "meadow",
+      "hitbox": [0,0,800,0,800,200,0,200]
+    },
+    {
+      "type": "zone",
+      "name": "Rocky Mountains",
+      "x": 400,
+      "y": 0,
+      "width": 400,
+      "height": 300,
+      "terrain": "mountain",
+      "hitbox": [0,0,400,0,400,300,0,300]
+    },
+    {
+      "type": "forest",
+      "name": "Whispering Woods",
+      "x": 120,
+      "y": 120,
+      "texture": "forest.png",
+      "hitbox": [0,0,128,0,128,128,0,128]
+    },
+    {
+      "type": "quarry",
+      "name": "Old Quarry",
+      "x": 520,
+      "y": 200,
+      "texture": "quarry.png",
+      "hitbox": [0,0,80,0,80,80,0,80]
+    }
+  ]
+}
