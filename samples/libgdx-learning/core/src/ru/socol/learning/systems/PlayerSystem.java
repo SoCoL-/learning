@@ -21,9 +21,12 @@ import ru.socol.learning.components.TransformComponent;
 import ru.socol.learning.components.ZoneComponent;
 import ru.socol.learning.components.HitboxComponent;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Renders and moves the player entity (sprite + animation) and shows a marker at the target.
- * Movement speed is affected by terrain zones (ZoneComponent.speedMultiplier) and roads.
+ * Movement speed is affected by terrain zones (ZoneComponent.speedMultiplier) and roads via NavigationSystem.
  */
 public class PlayerSystem extends EntitySystem {
     private final OrthographicCamera camera;
@@ -40,6 +43,13 @@ public class PlayerSystem extends EntitySystem {
     // target and movement
     private final Vector2 target = new Vector2();
     private boolean moving = false;
+
+    // path following
+    private List<Vector2> path = null;
+    private int pathIndex = 0;
+
+    // navigation
+    private NavigationSystem navigationSystem = null;
 
     // animation
     private Animation<TextureRegion> anim;
@@ -79,10 +89,34 @@ public class PlayerSystem extends EntitySystem {
         players = engine.getEntitiesFor(Family.all(PlayerComponent.class, TransformComponent.class).get());
     }
 
+    public void setNavigationSystem(NavigationSystem nav) {
+        this.navigationSystem = nav;
+    }
+
     public void setTarget(float x, float y) {
         target.set(x, y);
-        moving = true;
-        Gdx.app.log("PlayerSystem", "Player target set to: " + x + "," + y);
+        if (navigationSystem != null) {
+            Entity p = players != null && players.size() > 0 ? players.first() : null;
+            if (p != null) {
+                TransformComponent t = mTransform.get(p);
+                if (t != null) {
+                    Vector2 from = new Vector2(t.position.x + t.width * 0.5f, t.position.y + t.height * 0.5f);
+                    List<Vector2> result = navigationSystem.findPath(from, target);
+                    if (result != null && result.size() > 0) {
+                        this.path = result;
+                        this.pathIndex = 0;
+                        this.moving = true;
+                        Gdx.app.log("PlayerSystem", "Path found with " + path.size() + " points. Following path.");
+                        return;
+                    }
+                }
+            }
+        }
+        // fallback: direct move
+        this.path = null;
+        this.pathIndex = 0;
+        this.moving = true;
+        Gdx.app.log("PlayerSystem", "Player target set to: " + x + "," + y + " (direct)");
     }
 
     @Override
@@ -96,12 +130,23 @@ public class PlayerSystem extends EntitySystem {
         float terrainMultiplier = computeTerrainMultiplier(p, t);
 
         if (moving) {
-            float dx = target.x - t.position.x;
-            float dy = target.y - t.position.y;
+            Vector2 currentTarget = null;
+            if (path != null && pathIndex < path.size()) {
+                currentTarget = path.get(pathIndex);
+            } else {
+                currentTarget = target;
+            }
+
+            float dx = currentTarget.x - t.position.x;
+            float dy = currentTarget.y - t.position.y;
             float dist = (float) Math.sqrt(dx*dx + dy*dy);
             if (dist <= arrivalThreshold) {
-                t.position.set(target.x, target.y);
-                moving = false;
+                if (path != null && pathIndex < path.size() - 1) {
+                    pathIndex++;
+                } else {
+                    t.position.set(currentTarget.x, currentTarget.y);
+                    moving = false;
+                }
             } else {
                 float mv = Math.min(speed * terrainMultiplier * delta, dist);
                 t.position.x += mv * (dx / dist);
@@ -134,6 +179,13 @@ public class PlayerSystem extends EntitySystem {
             batch.setProjectionMatrix(camera.combined);
             batch.begin();
             batch.draw(frame, cx - fw/2f, cy - fh/2f);
+            // optional: draw path for debug
+            if (path != null) {
+                for (int i = 0; i < path.size(); i++) {
+                    Vector2 v = path.get(i);
+                    batch.draw(frame, v.x - fw/2f, v.y - fh/2f);
+                }
+            }
             batch.end();
         }
     }
