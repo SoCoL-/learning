@@ -21,6 +21,8 @@ public class PersistenceSystem extends EntitySystem {
     private static final String KEY_WOOD = "player.wood";
     private static final String KEY_COINS = "player.coins";
     private static final String KEY_AXE = "player.axe";
+    private static final String KEY_STONE = "player.stone";
+    private static final String KEY_PICKAXE = "player.pickaxe";
 
     private ImmutableArray<Entity> players;
     private ComponentMapper<InventoryComponent> mInv = ComponentMapper.getFor(InventoryComponent.class);
@@ -63,8 +65,10 @@ public class PersistenceSystem extends EntitySystem {
         prefs.putInteger(KEY_WOOD, inv.wood);
         prefs.putInteger(KEY_COINS, inv.coins);
         prefs.putInteger(KEY_AXE, inv.axeLevel);
+        prefs.putInteger(KEY_STONE, inv.stone);
+        prefs.putInteger(KEY_PICKAXE, inv.pickaxeLevel);
         prefs.flush();
-        Gdx.app.log("Persistence", "Saved inventory: wood=" + inv.wood + " coins=" + inv.coins + " axe=" + inv.axeLevel);
+        Gdx.app.log("Persistence", "Saved inventory: wood=" + inv.wood + " coins=" + inv.coins + " stone=" + inv.stone + " axe=" + inv.axeLevel + " pickaxe=" + inv.pickaxeLevel);
     }
 
     private void loadInto(InventoryComponent inv) {
@@ -72,6 +76,8 @@ public class PersistenceSystem extends EntitySystem {
         if (prefs.contains(KEY_WOOD)) inv.wood = prefs.getInteger(KEY_WOOD, inv.wood);
         if (prefs.contains(KEY_COINS)) inv.coins = prefs.getInteger(KEY_COINS, inv.coins);
         if (prefs.contains(KEY_AXE)) inv.axeLevel = prefs.getInteger(KEY_AXE, inv.axeLevel);
-        Gdx.app.log("Persistence", "Loaded inventory: wood=" + inv.wood + " coins=" + inv.coins + " axe=" + inv.axeLevel);
+        if (prefs.contains(KEY_STONE)) inv.stone = prefs.getInteger(KEY_STONE, inv.stone);
+        if (prefs.contains(KEY_PICKAXE)) inv.pickaxeLevel = prefs.getInteger(KEY_PICKAXE, inv.pickaxeLevel);
+        Gdx.app.log("Persistence", "Loaded inventory: wood=" + inv.wood + " coins=" + inv.coins + " stone=" + inv.stone + " axe=" + inv.axeLevel + " pickaxe=" + inv.pickaxeLevel);
     }
 }
